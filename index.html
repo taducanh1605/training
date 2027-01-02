@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training with Njk</title>
+    <link rel="icon" href="./images/NJKlogo.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="./images/icon/icon-192.png">
+    <meta name="theme-color" content="#121111">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.json?v=4.20">
+    <script src="./scripts/pwa-install.js?v=4.20"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="./css/training.css"/>
+</head>
+<body>
+    <div id="main-page">
+
+        <div id="upper-content" class="row">
+
+            <!---<div id="upper-left-content" v-bind:class="'mode-'+textMode" v-on:click="handleMode"></div>--->
+            <div class="col-sm-9" id="upper-left-content" v-on:click="handleMode">
+                <img width="100%" v-if="textMode === 'free'" src="./images/banner_free.png" class="img-responsive" alt="Change free prime">
+                <img width="100%" v-if="textMode === 'prime'" src="./images/banner_prime.png" class="img-responsive" alt="Change free free">
+            </div>
+            
+
+            <!---<div id="upper-right-content">--->
+            <div class="col-sm-3" id="upper-right-content">   
+                <button type="button" id="btnInstallApp" class="butLog" style="margin-bottom: 6px;" onclick="window.TrainingInstall && window.TrainingInstall.handleClick()" title="Install Njk Training on this device">📲 Install App</button>
+                
+                <button v-if="textMode === 'prime' && loaded === 0 && user_name == null" onclick="googleLogin()" class="butLog">Login</button>
+                <form v-if="textMode === 'prime' && loaded === 0 && user_name == null" enctype="multipart/form-data">
+                    <input class="input" name="file" id="file" type="file" @change="onFileChange">
+                    <label for="file">Choose your Program File</label>
+                </form>
+
+                <div v-if="textMode === 'prime' && user_name != null">
+                    <p style="font-size: 13px; margin-bottom: 5px;">Welcome {{user_name}}</p>
+                    <p v-if="mentor_code && loaded === 0" style="font-size: 11px; margin-bottom: 10px; color: #666;">Your mentor code: <strong>{{mentor_code}}</strong></p>
+                    <p v-if="!mentor_code && loaded === 0" style="font-size: 11px; margin-bottom: 10px; color: #999;">Loading mentor code...</p>
+                </div>
+                
+                <div v-if="textMode === 'prime' && loaded === 0 && user_name != null" class="button-group">
+                    <button onclick="logout()" class="butLog">Logout</button>
+                    <button onclick="showMentorEditor()" class="butLog">Mentor Manager</button>
+                </div>
+                
+                <div v-if="textMode === 'prime' && user_name != null" class="row">
+                    <div v-if="loaded === 0" class="col-sm-6" style="padding: 0 3px 0 9px;">
+                        <select v-on:change="handleGendreLvl($event)" name="gendre_lvl" class="selectProg">
+                            <option value="">Choose your level</option>
+                            <optgroup label="For User">
+                                <option v-for="group in listProgUsers" v-bind:value="'Users:'+group[0]">{{group[0]}}</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    
+                    <div v-if="loaded === 0" class="col-sm-6" style="padding: 0 2px 0 9px;" >
+                        <select v-model="select" name="program" v-on:change="selectHandle(selectGen)" class="selectProg">
+                            <option value="">Choose a workout</option>
+                            <optgroup v-for="group in listProgUsers" v-if="(group[0] === selectLvl) && (selectGen === 'Users')" v-bind:label="group[0]">
+                                <option v-for="(prog, index) in group[1]" v-bind:value="prog">{{prog}}{{group?.[2] ? group[2][index] : ""}}</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+                
+
+                <div class="row">
+
+                    <div v-if="textMode === 'free' && loaded === 0" class="col-sm-6" style="padding: 0 3px 0 9px;">
+                        <select  v-on:change="handleGendreLvl($event)" name="gendre_lvl" class="selectProg">
+                            <option value="">Choose your level</option>
+                            <optgroup label="For Male">
+                                <option v-for="group in listProgMale" v-bind:value="'Male:'+group[0]">{{group[0]}}</option>
+                            </optgroup>
+                            <optgroup label="For Female">
+                                <option v-for="group in listProgFemale" v-bind:value="'Female:'+group[0]">{{group[0]}}</option>
+                            </optgroup>
+                            <optgroup label="For Personal">
+                                <option v-for="group in listProgPers" v-bind:value="'Pers:'+group[0]">{{group[0]}}</option>
+                            </optgroup>
+                            <optgroup label="For Calisthenic">
+                                <option v-for="group in listProgCal" v-bind:value="'Cal:'+group[0]">{{group[0]}}</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div v-if="textMode === 'free' && loaded === 0" class="col-sm-6" style="padding: 0 2px 0 9px;" >
+                        <select v-model="select" name="program" v-on:change="selectHandle(selectGen)" class="selectProg">
+                            <option value="">Choose a workout</option>
+                            <optgroup v-for="group in listProgMale" v-if="(group[0] === selectLvl) && (selectGen === 'Male')" v-bind:label="group[0]">
+                                <option  v-for="(prog, index) in group[1]" v-bind:value="prog">{{prog}}{{group?.[2] ? group[2][index] : ""}}</option>
+                            </optgroup>
+                            <optgroup v-for="group in listProgFemale" v-if="(group[0] === selectLvl) && (selectGen === 'Female')" v-bind:label="group[0]">
+                                <option  v-for="(prog, index) in group[1]" v-bind:value="prog">{{prog}}{{group?.[2] ? group[2][index] : ""}}</option>
+                            </optgroup>
+                            <optgroup v-for="group in listProgPers" v-if="(group[0] === selectLvl) && (selectGen === 'Pers')" v-bind:label="group[0]">
+                                <option  v-for="(prog, index) in group[1]" v-bind:value="prog">{{prog}}{{group?.[2] ? group[2][index] : ""}}</option>
+                            </optgroup>
+                            <optgroup v-for="group in listProgCal" v-if="(group[0] === selectLvl) && (selectGen === 'Cal')" v-bind:label="group[0]">
+                                <option  v-for="(prog, index) in group[1]" v-bind:value="prog">{{prog}}{{group?.[2] ? group[2][index] : ""}}</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    
+                </div>
+
+                <p v-if="loaded === 0" style="font-size: 13px;"><<< Or click on Banner to switch mode</p>
+                <!-- <p v-if="loaded > 0" style="font-size: 13px;">Refresh page to choose an other program</p> -->
+            </div>
+            
+        </div>
+
+        <div id="lower-content" class="row">
+
+            <div id="lower-left-content" class="col-sm-9">
+
+                <div class="row">
+                    <div class="col-sm-3"><p class="row1">{{row1_1}}</p></div>
+                    <div class="col-sm-6"><p class="row1">{{row1_2}}</p></div>
+                    <div class="col-sm-3"><p class="row1">{{row1_3}}</p></div>
+                </div>
+
+                <div id="frame_row2" class="row">
+                    <div id="button-back" v-if="row2.length > 0" class="button" v-on:click="handleBack">
+                        <a href="#"><<<<</a>
+                    </div>
+
+                    <div id="row2">
+                        <p class="row2">{{row2}}</p>
+                    </div>
+
+                    <div id="button-next" v-if="row2.length > 0" class="button" v-on:click="handleNext">
+                        <a href="#">>>>></a>
+                    </div>
+                </div>
+
+                <!-- Profile Information Form (hidden by default) -->
+                <div id="profile-form-container" class="profile-form-container" style="display: none; width: 100%; background: rgba(0,0,0,0.8); padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h3 style="color: #fff; text-align: center; margin-bottom: 20px;">Complete Your Profile</h3>
+                    <p style="color: #ccc; text-align: center; margin-bottom: 20px;">Please provide your information to get personalized workout recommendations</p>
+                    
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <label for="profile_gender" style="color: #fff; display: block; margin-bottom: 5px;">Gender *</label>
+                            <select id="profile_gender" class="selectProg" style="width: 100%; margin-bottom: 15px; color: #000; background-color: #fff;" required>
+                                <option value="">Select Gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="profile_birthdate" style="color: #fff; display: block; margin-bottom: 5px;">Birth Date *</label>
+                            <input type="date" id="profile_birthdate" style="width: 100%; margin-bottom: 15px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; color: #000; background-color: #fff;" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <label for="profile_weight" style="color: #fff; display: block; margin-bottom: 5px;">Weight (kg) *</label>
+                            <input type="number" id="profile_weight" min="1" max="300" step="0.1" style="width: 100%; margin-bottom: 15px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; color: #000; background-color: #fff;" placeholder="Enter your weight" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="profile_height" style="color: #fff; display: block; margin-bottom: 5px;">Height (cm) *</label>
+                            <input type="number" id="profile_height" min="1" max="250" step="0.1" style="width: 100%; margin-bottom: 15px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; color: #000; background-color: #fff;" placeholder="Enter your height" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-sm-12" style="text-align: center;">
+                            <button type="button" onclick="submitProfileForm()" class="butLog" style="background: #00ff37; color: #000; padding: 10px 30px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">
+                                Update Profile
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mentor Editor Form (hidden by default) - MUST BE FIRST to appear on top -->
+                <div id="mentor-editor-container" class="mentor-editor-container" style="display: none; width: 100%; background: rgba(0,0,0,0.85); padding: 15px; border-radius: 10px; margin-bottom: 20px; max-height: 70vh; overflow-y: auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #444; padding-bottom: 10px;">
+                        <h3 style="color: #fff; margin: 0; font-size: 18px;">👥 Mentor Manager</h3>
+                        <button onclick="hideMentorEditor()" style="background: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 3px; font-size: 12px; cursor: pointer;" title="Close">✖</button>
+                    </div>
+
+                    <!-- Add Student Form -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center;">
+                        <input type="text" id="student-code-input" placeholder="Student's mentor code" 
+                               style="padding: 6px 8px; border-radius: 4px; border: none; flex: 1; color: #333; background: #fff; font-size: 13px;">
+                        <button onclick="addStudent()" class="butLog" style="padding: 6px 12px; font-size: 13px;">Add</button>
+                    </div>
+
+                    <!-- Students List -->
+                    <div id="students-list">
+                        <!-- Student list will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Exercise Editor Form (hidden by default) -->
+                <div id="exercise-editor-container" class="exercise-editor-container" style="display: none; width: 100%; background: rgba(0,0,0,0.85); padding: 20px; border-radius: 10px; margin-bottom: 20px; max-height: 75vh; overflow-y: auto;">
+                    <!-- Exercise List Container (Navigation interface will be created here) -->
+                    <div id="exercise-list">
+                        <!-- Navigation interface will be loaded here dynamically -->
+                    </div>
+                </div>
+
+                <p v-if="count === 0 || (flagStart === 2)" class="row3" style="white-space: pre-line">{{row3}}</p>
+                <p v-if="(count > 0) && (flagStart < 2)" v-for="exer in row3_exs" class="row3" ><span class="exer-gif-link" v-on:click="openExerciseHelp(exer)" title="Click to view exercise GIF">{{(exer.indexOf('input') > 0) ? exer.slice(0, exer.indexOf(' x')+2) : exer}}</span><span v-if="exer.indexOf('input') > 0" v-html="exer.slice(exer.indexOf(' x')+2)"></span></p>
+                <div id="hiit-frame-row" style="margin: 12px 0 0 0;"></div>
+                <p v-bind:class="'row4-'+textbreak">{{row4}}</p>
+
+                <div id="frame_button" class="row">
+                    <div id="button-start" v-if="exSumSet > 0" v-on:click="handleStart" v-on:space="handleStart">
+                        <img v-if="buttonStart === 'Start'" src="./images/start.png" class="img-responsive button-img">
+                        <img v-if="buttonStart === 'Done'" src="./images/done.png" class="img-responsive button-img">
+                        <img v-if="buttonStart === 'Pause'" src="./images/pause.png" class="img-responsive button-img">
+                        <img v-if="buttonStart === 'Finish'" src="./images/finish.png" class="img-responsive button-img">
+                    </div>
+                </div>
+            </div>
+
+            <div id="lower-right-content" class="col-sm-3" >
+                <p class="list" v-if="exSumSet > 0">List of exercises: </p>
+                <p class="list" v-else>User guide:</p>
+                <div class="manual" v-if="exSumSet === 0">
+                    <br/>
+                    <dl>
+                        <dt>Two training options:</dt>
+                        <dd>- Click on Banner to switch options.</dd>
+                        <dd>- 1st Option: Select an existing exercise program.</dd>
+                        <dd>- 2nd Option: Upload your exercise program.</dd>
+                        <br/>
+                        <dt>Instructions:</dt>
+                        <dd>1. Click <span style="color: #00ff37">Start</span> button to start the workout.</dd>
+                        <dd>2. Click <span style="color: #00a2ff">Done</span> button to take a break after finishing a round.</dd>
+                        <dd>3. More actions: <span style="color: #e4c22e">Pause</span>, <span style="color: #eeff00">Skip</span> or, <span style="color: #eeff00">Backward</span> rounds.</dd>
+                        <br/>
+                        <dt>Notes:</dt>
+                        <dd>- Click on the exercise's name to be instructed movements.</dd>
+                        <dd>- x10: indicates 10 reps for that movement.</dd>
+                        <dd>- x10-5-5: sequentially indicates 10 reps for movements, 5 secs for holding that posture, 5 more reps for current movements.</dd>
+                        <dd>- x30s: indicates 30 secs for holding that posture</dd>
+                        <br/>
+                        <dt>More workouts:</dt>
+                        <dd>- Contact <a href="../site/" style="color: #ffee00; font-weight: bold;" target="_blank">Pika</a> to receive your own workout programs.</dd>
+                    </dl>
+                </div>
+                <p id="myExList"></p>
+            </div>
+
+        </div>
+
+        <div id="footer-content" class="row">
+            <p style="padding-top: 13px; font-size: 12px;">Copyright ©2022 | <a href="../site/" target="_blank">Designed by Pika</a> | <a href="../cardio/" target="_blank">Cardio</a></p>
+        </div>
+
+        <!-- Exercise GIF Modal (stays in-page while timer continues) -->
+        <div id="exercise-gif-modal" class="exercise-gif-modal-backdrop" style="display: none;" onclick="if (event.target === this) closeExerciseGifModal();">
+            <div class="exercise-gif-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="exercise-gif-modal-title">
+                <div class="exercise-gif-modal-header">
+                    <h4 id="exercise-gif-modal-title">Exercise Guide</h4>
+                    <button type="button" class="exercise-gif-close-btn" onclick="closeExerciseGifModal()" aria-label="Close">✖ Close</button>
+                </div>
+                <div id="exercise-gif-modal-body" class="exercise-gif-modal-body"></div>
+            </div>
+        </div>
+    </div>
+    <script src="./scripts/pika-auth.js?v=4.20"></script>
+    <script src="./scripts/oauth.js?v=4.20"></script>
+    <script src="./scripts/exercise.js?v=4.20"></script>
+    <script src="./scripts/exercise-append.js"></script>
+    <script src="./scripts/mentor.js?v=4.20"></script>
+    <script src="./scripts/analytics-and-media.js"></script>
+    <script src="./scripts/training.js?v=4.20"></script>
+    <script>const inl1_0x38574e=inl1_0xce43;(function(_0x49da63,_0x28539b){const inl1_0x916347={_0x3d94c9:0x133,_0x45f4f0:0x135,_0x3a6884:0x134,_0x8aa655:0x130,_0x276a46:0x139},_0x1abbdc=inl1_0xce43,_0x4f945c=_0x49da63();while(!![]){try{const _0x47b0fa=parseInt(_0x1abbdc(inl1_0x916347._0x3d94c9))/(-0x13b3+0x2*-0x511+0x1dd6)+-parseInt(_0x1abbdc(inl1_0x916347._0x45f4f0))/(0x17e*0x2+0x2345+-0x263f)*(parseInt(_0x1abbdc(0x132))/(-0x71a+0x1712*0x1+-0x5*0x331))+parseInt(_0x1abbdc(0x13c))/(0x1d08+0x7*0x56d+-0x42ff)+parseInt(_0x1abbdc(0x13d))/(-0x17*0x106+-0xd3*-0xd+0xcd8*0x1)*(-parseInt(_0x1abbdc(inl1_0x916347._0x3a6884))/(0x19e*-0x13+-0xbb*0xd+0x283f))+parseInt(_0x1abbdc(0x13a))/(0x1*-0x5c6+0x1*-0x23c3+0x2990)*(parseInt(_0x1abbdc(0x12b))/(0x1ed0+0xea*0x5+-0x235a))+-parseInt(_0x1abbdc(inl1_0x916347._0x8aa655))/(0x761*-0x5+-0x1fe8+0x44d6)+parseInt(_0x1abbdc(inl1_0x916347._0x276a46))/(0x160f+-0xce7*-0x3+-0x3cba);if(_0x47b0fa===_0x28539b)break;else _0x4f945c['push'](_0x4f945c['shift']());}catch(_0x3d3c95){_0x4f945c['push'](_0x4f945c['shift']());}}}(inl1_0x25a6,0x951b7+0x17401e+-0x375b*0x59));function inl1_0xce43(_0x2e6b68,_0xe54ee4){_0x2e6b68=_0x2e6b68-(0x1a20+0x7cf+-0x20c4);const _0x1e1ab4=inl1_0x25a6();let _0x362257=_0x1e1ab4[_0x2e6b68];if(inl1_0xce43['RuzosN']===undefined){var _0x4bb7fa=function(_0x1efe57){const _0x17a4ce='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let _0x235238='',_0x2b0750='';for(let _0x372d91=-0x1*0xaf3+-0x2238+0x175*0x1f,_0x4022a9,_0x396e5a,_0x3354d6=-0xcb6+0x2a*-0x45+0x1808;_0x396e5a=_0x1efe57['charAt'](_0x3354d6++);~_0x396e5a&&(_0x4022a9=_0x372d91%(-0x954*-0x1+-0x16+-0x2*0x49d)?_0x4022a9*(0x3f6*-0x9+-0x1*-0x9eb+0x19fb)+_0x396e5a:_0x396e5a,_0x372d91++%(0xc70+-0x3*-0x214+-0x12a8))?_0x235238+=String['fromCharCode'](0x1a56+0x28+-0x197f&_0x4022a9>>(-(-0x1*-0x599+-0x170c+0x1175)*_0x372d91&0x1156+-0x25df+0x148f)):-0x270f+-0x4f*-0x4+-0x1*-0x25d3){_0x396e5a=_0x17a4ce['indexOf'](_0x396e5a);}for(let _0x5abcaf=-0x26e9+-0x2286+0x496f,_0x4b1fad=_0x235238['length'];_0x5abcaf<_0x4b1fad;_0x5abcaf++){_0x2b0750+='%'+('00'+_0x235238['charCodeAt'](_0x5abcaf)['toString'](-0x100a+0x7*0x107+0x8e9))['slice'](-(0x213a+0x10ae+-0x31e6));}return decodeURIComponent(_0x2b0750);};inl1_0xce43['MnYJNF']=_0x4bb7fa,inl1_0xce43['glMORo']={},inl1_0xce43['RuzosN']=!![];}const _0x22957e=_0x1e1ab4[0x52b*-0x7+-0x944+0x2d71*0x1];inl1_0xce43['ygqmjl']!==_0x22957e&&(inl1_0xce43['glMORo']={},inl1_0xce43['ygqmjl']=_0x22957e);const _0x2bc9d2=inl1_0xce43['glMORo'][_0x2e6b68];return _0x2bc9d2===undefined?(_0x362257=inl1_0xce43['MnYJNF'](_0x362257),inl1_0xce43['glMORo'][_0x2e6b68]=_0x362257):_0x362257=_0x2bc9d2,_0x362257;}const body=document[inl1_0x38574e(0x138)],btn=document[inl1_0x38574e(0x12d)](inl1_0x38574e(0x12c))[0xc43+0x1af8+-0x273b];function inl1_0x25a6(){const _0x24400=['ywrK','yM9KEq','otaZmZiWmhfeuhn4Cq','otu0ndG1zu5iALDm','Bw91C2vSzwf2zq','mty2odq1mMf5D3zHqq','mtq2nxnsBvP1yq','CMvTB3zL','nJrMyxjIDeO','lMj1DhrVBG','CxvLCNLtzwXLy3rVCKfSBa','y2XHC3nmAxn0','ywrKrxzLBNrmAxn0zw5LCG','mtq2mdCZnJLwCuHAEMG','Bw91C2vLBNrLCG','mtm0ndLRvNDYEKW','nZy1nZC2suvVuxH0','nZHKC29MCeu','mZaYuKfSzxDe','C2HVDW'];inl1_0x25a6=function(){return _0x24400;};return inl1_0x25a6();}btn&&(btn[inl1_0x38574e(0x12f)](inl1_0x38574e(0x131),()=>{const inl1_0x2152c0={_0xfe04ea:0x12e},_0x57abaf=inl1_0x38574e;body[_0x57abaf(inl1_0x2152c0._0xfe04ea)][_0x57abaf(0x137)](_0x57abaf(0x136));}),btn[inl1_0x38574e(0x12f)](inl1_0x38574e(0x13b),()=>{const inl1_0x559969={_0x4461d1:0x13e,_0x510f3c:0x136},_0x3830ad=inl1_0x38574e;body['classList'][_0x3830ad(inl1_0x559969._0x4461d1)](_0x3830ad(inl1_0x559969._0x510f3c));}));</script>
+    <iframe src="./background.html" style="display:none;"></iframe>
+</body>
+</html>
